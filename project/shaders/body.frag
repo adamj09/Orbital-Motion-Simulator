@@ -1,6 +1,6 @@
 #version 410 core
 
-in vec4 outColor;
+in vec3 outColor;
 out vec4 fragColor;
 
-void main() { fragColor = vec4(outColor); }
+void main() { fragColor = vec4(outColor, 1.0); }

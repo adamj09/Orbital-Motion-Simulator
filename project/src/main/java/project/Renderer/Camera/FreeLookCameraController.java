@@ -1,9 +1,13 @@
 package project.Renderer.Camera;
 
+import java.util.Map;
+
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import project.ControlManager;
+import project.Renderer.World.World;
+import project.Renderer.World.WorldObject;
 
 /**
  * Class that controls a camera in a first person style (without rolling).
@@ -11,38 +15,48 @@ import project.ControlManager;
  * @author Adam Johnston
  */
 public class FreeLookCameraController {
+    private World world;
     private Camera camera;
     private ControlManager controls;
 
     /**
      * Scalar dictating speed at which the camera translates.
      */
-    private float translateSpeed = 10.0f;
+    private float translateSpeed = 0.f;
+
+    private float maxTranslateSpeed = 10.f;
+
+    /**
+     * Scalar dictating speed at which the camera translates.
+     */
+    private float translateAcceleration = 50.f;
 
     /**
      * Scalar dictating speed at which the camera rotates.
      */
-    private float rotateSpeed = 10.0f;
+    private float rotateSpeed = 0.005f;
 
     /**
-     * Degrees to limit pitch to.
+     * Radians to limit pitch to.
      */
-    private float pitchLimit = 89.0f;
+    private float pitchLimit = (float) Math.PI / 2.f;
 
     /**
-     * Camera pitch angle in degrees.
+     * Camera pitch angle in radians.
      */
     private float pitch;
 
     /**
-     * Camera yaw angle in degrees.
+     * Camera yaw angle in radians.
      */
     private float yaw;
 
     /**
      * Defines the maximum distance the camera can travel from the origin.
      */
-    private float maxDistance = 100.f;
+    private float maxDistance = 500.f;
+
+    private float padding = 0.5f;
 
     /**
      * Initializes the camera controller with a camera and control manager.
@@ -50,8 +64,9 @@ public class FreeLookCameraController {
      * @param camera   Camera to control.
      * @param controls Control manager to get user input from.
      */
-    public FreeLookCameraController(Camera camera, ControlManager controls) {
-        this.camera = camera;
+    public FreeLookCameraController(World world, ControlManager controls) {
+        this.world = world;
+        this.camera = world.getCamera();
         this.controls = controls;
     }
 
@@ -62,80 +77,60 @@ public class FreeLookCameraController {
      *                  to keep movement speed framerate independent).
      */
     private void translate(float deltaTime) {
-        Vector3f position = camera.getPosition(); 
+        Vector3f position = camera.getPosition();
         Vector3f direction = camera.getDirection().normalize();
         Vector3f up = camera.getUp().normalize();
-        Vector3f newPosition = new Vector3f();
-        Vector3f displacement = new Vector3f();
 
-        Vector3f forward = new Vector3f((float)Math.sin(Math.toRadians(yaw)), 0.0f, (float)Math.cos(Math.toRadians(yaw)));
-
+        Vector3f forward = new Vector3f((float) Math.sin(yaw), 0.0f, (float) Math.cos(yaw));
         Vector3f right = new Vector3f();
         direction.cross(up, right);
+        right.normalize();
 
-        float speed = translateSpeed * deltaTime;
+        Vector3f displacement = new Vector3f();
+        displacement.add(new Vector3f(forward).mul(controls.isBackwardPressed() - controls.isForwardPressed()))
+                .add(new Vector3f(right).mul(controls.isRightPressed() - controls.isLeftPressed()))
+                .add(new Vector3f(up).mul(controls.isUpPressed() - controls.isDownPressed()));
 
-        if (controls.isForwardPressed()) { // Thrust forward
-            forward.mul(speed, displacement);
-            position.sub(displacement, newPosition);
-
-            setCameraView(newPosition, direction);
-        }
-        if (controls.isBackwardPressed()) { // Thrust backward
-            forward.mul(speed, displacement);
-            position.add(displacement, newPosition);
-
-            setCameraView(newPosition, direction);
-        }
-        if (controls.isLeftPressed()) { // Strafe left
-            right.normalize().mul(speed, displacement);
-
-            position.sub(displacement, newPosition);
-
-            setCameraView(newPosition, direction);
-        }
-        if (controls.isRightPressed()) { // Strafe right
-            right.normalize().mul(speed, displacement);
-
-            position.add(displacement, newPosition);
-
-            setCameraView(newPosition, direction);
-        }
-        if (controls.isUpPressed()) { // Move Up
-            up.mul(speed, displacement);
-            position.add(displacement, newPosition);
-
-            setCameraView(newPosition, direction);
-        }
-        if (controls.isDownPressed()) { // Move Up
-            up.mul(speed, displacement);
-            position.sub(displacement, newPosition);
-
-            setCameraView(newPosition, direction);
-        }
-    }
-
-    private void setCameraView(Vector3f position, Vector3f direction) {
-        if (position.length() > maxDistance) {
+        if (displacement.equals(0, 0, 0)) {
+            translateSpeed = 0.f;
             return;
         }
-        camera.setView(position, direction);
+
+        translateSpeed = Math.clamp(translateSpeed + translateAcceleration * deltaTime, 0, maxTranslateSpeed);
+
+        displacement.normalize().mul(translateSpeed).mul(deltaTime);
+
+        Vector3f newPosition = new Vector3f();
+        position.add(displacement, newPosition);
+
+        // Limit camera distance from origin
+        if (newPosition.length() > maxDistance) {
+            return;
+        }
+
+        // Make sure camera doesn't pass through other objects
+        for (Map.Entry<String, WorldObject> item : world.getBodies().entrySet()) {
+            WorldObject object = item.getValue();
+            if(object.getTranslation().distance(newPosition) < object.getScale().x + padding) {
+                return;
+            }
+        }
+
+        camera.setView(newPosition, direction);
     }
 
     /**
      * Applies rotation to the camera using quaternions. Rotation is controlled by
      * mouse movement.
      * 
-     * @param deltaTime The time in seconds between the last and current frame (used
-     *                  to keep movement speed framerate independent).
      */
-    private void rotate(float deltaTime) {
+    private void rotate() {
         // Greatest absolute pitch change is set to the pitch limit.
-        float pitchDegrees = -(float) Math.clamp(controls.getMouseDeltaYNormalized() * (rotateSpeed * deltaTime), -pitchLimit, pitchLimit);
-        float yawDegrees = -controls.getMouseDeltaXNormalized() * (rotateSpeed * deltaTime);
-    
-        Quaternionf pitchQuaternion = pitch(pitchDegrees);
-        Quaternionf yawQuaternion = yaw(yawDegrees);
+        float pitch = -controls.getMouseDeltaYNormalized() * rotateSpeed;
+        float yaw = -controls.getMouseDeltaXNormalized() * rotateSpeed;
+
+        Quaternionf pitchQuaternion = pitch(pitch);
+        Quaternionf yawQuaternion = yaw(yaw);
 
         // Create rotation quaternion by multiplying pitch and yaw quaternions.
         Quaternionf rotation = new Quaternionf();
@@ -150,7 +145,7 @@ public class FreeLookCameraController {
         camera.setView(camera.getPosition(), newDirection);
     }
 
-    private Quaternionf pitch(float degrees) {
+    private Quaternionf pitch(float radians) {
         // Set pitch axis to be perpendicular to the camera's direction and up vectors.
         Vector3f pitchAxis = new Vector3f();
         camera.getDirection().cross(camera.getUp(), pitchAxis);
@@ -158,27 +153,26 @@ public class FreeLookCameraController {
 
         Quaternionf pitchQuaternion = new Quaternionf();
 
-        if(pitch + degrees < pitchLimit && pitch + degrees > - pitchLimit) {
-            pitchQuaternion.setAngleAxis(Math.toRadians(degrees), pitchAxis.x, pitchAxis.y, pitchAxis.z);
+        if (pitch + radians < pitchLimit && pitch + radians > -pitchLimit) {
+            pitchQuaternion.setAngleAxis(radians, pitchAxis.x, pitchAxis.y, pitchAxis.z);
 
-            pitch = Math.clamp(pitch + degrees, -pitchLimit, pitchLimit);
-        }
-        else {
+            pitch = Math.clamp(pitch + radians, -pitchLimit, pitchLimit);
+        } else {
             pitchQuaternion.setAngleAxis(0, pitchAxis.x, pitchAxis.y, pitchAxis.z);
         }
 
         return pitchQuaternion;
     }
 
-    private Quaternionf yaw(float degrees) {
+    private Quaternionf yaw(float radians) {
         // In this first person camera, yaw is always around the world's up axis (0, 1,
         // 0) so we can just use the camera's up vector as the yaw axis.
         Vector3f yawAxis = new Vector3f();
         yawAxis.set(camera.getUp());
 
         Quaternionf yawQuaternion = new Quaternionf();
-        yawQuaternion.setAngleAxis(Math.toRadians(degrees), yawAxis.x, yawAxis.y, yawAxis.z);
-        yaw = (yaw + degrees) % 360;
+        yawQuaternion.setAngleAxis(radians, yawAxis.x, yawAxis.y, yawAxis.z);
+        yaw = (yaw + radians) % (float) (2.f * Math.PI);
 
         return yawQuaternion;
     }
@@ -191,11 +185,9 @@ public class FreeLookCameraController {
      *                  to keep movement speed framerate independent).
      */
     public void updateCameraTransform(float deltaTime) {
-        if (controls.getFocusNode().isFocused()) {
-            if (controls.isFocusButtonPressed()) {
-                rotate(deltaTime);
-            }
-            translate(deltaTime);
+        translate(deltaTime);
+        if (controls.isFocusButtonPressed() == 1) {
+            rotate();
         }
     }
 

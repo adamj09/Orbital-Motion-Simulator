@@ -64,18 +64,33 @@ public class PresetConfiguration {
 
     /**
      * Definitions of data held by a BodyPreset.
+     *
+     * @param name   name of the body
+     * @param color  color of the body
+     * @param preset whether this body is a default preset
+     * @param mass   mass of the body
+     * @param radius radius of the body
+     *
      */
     public record BodyPreset(String name, Color color, boolean preset, double mass, double radius) {
     }
 
     /**
      * Definitions of data held by a SatellitePreset.
+     *
+     * @param name  name of the satellite
+     * @param color color of the satellite
      */
     public record SatellitePreset(String name, Color color) {
     }
 
     /**
      * Definitions of data held by a BottomPanePreset.
+     *
+     * @param specificTime current simulation time
+     * @param timescale    speed at which simulation time passes relative to real
+     *                     time
+     * @param running      whether the simulation is actively running
      */
     public record BottomPanePreset(String specificTime, String timescale, boolean running) {
     }

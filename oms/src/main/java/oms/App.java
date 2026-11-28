@@ -35,6 +35,12 @@ public class App extends Application {
     private SimulationPool pool;
 
     /**
+     * Just uses default, empty constructor (no need for anything more)
+     */
+    public App() {
+    }
+
+    /**
      * Starts the JavaFX application, setting up the main window, UI components, and
      * event handlers.
      * 

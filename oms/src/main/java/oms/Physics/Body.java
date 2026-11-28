@@ -62,8 +62,8 @@ public class Body extends OrbitsTime {
      * @param name          name (and id) of the body.
      * @param mass          mass of the body in kg.
      * @param radius        radius of the body in km.
-     * @param distanceToSun distance of the body to the sun in km.
-     * @param eccentricity the eccentricity of the body's orbit around its star.
+     * @param semiMajorAxis greatest distance of the body to the sun in km.
+     * @param eccentricity  the eccentricity of the body's orbit around its star.
      */
     public Body(String name, double mass, double radius, double semiMajorAxis, double eccentricity) {
         this.name = name;

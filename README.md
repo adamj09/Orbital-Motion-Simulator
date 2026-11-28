@@ -19,3 +19,8 @@ Only stable, elliptical orbits are supported.
 Requires Java 25 or higher to run.
 To run, download the .zip file from releases. Extract, and run the jar file.
 This *should* run on any Windows, Linux, or macOS machine, however, macOS hasn't been tested.
+
+## Media
+Screenshot of this cute little program:
+
+<img width="1920" height="1080" alt="oms-ss" src="https://github.com/user-attachments/assets/8f2960ac-ae30-432c-91cd-ba2c81370d10" />

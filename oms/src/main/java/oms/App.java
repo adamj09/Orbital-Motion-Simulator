@@ -164,10 +164,10 @@ public class App extends Application {
      */
     private void showInfo(MainMenuBar menuBar) {
         InfoPopup.show("""
-                Orbital Motion Simulator
+                Orbital Motion Simulator 0.0.3a
+                November 27, 2026
 
-                Use 'New celestial body' to add a central body and 'New satellite' to add orbiting objects.
-                Adjust simulation settings in the sidebar and bottom controls.
+                Created by Adam Johnston, Maxime Gauthier, and Ryan Lau
                 """,
                 menuBar.getThemeSelector().getValue() != null
                         ? menuBar.getThemeSelector().getValue().toStyleString()

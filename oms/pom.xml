@@ -301,6 +301,7 @@
                 </configuration>
             </plugin>
 
+            <!-- Maven Javadoc Plugin -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
@@ -310,34 +311,45 @@
                 </configuration>
             </plugin>
 
+            <!-- Maven Assembly Plugin -->
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+
                 <artifactId>maven-assembly-plugin</artifactId>
+                <version>3.7.1</version>
                 <configuration>
                     <archive>
                         <manifest>
                             <mainClass>oms.Main</mainClass>
                         </manifest>
+                        <manifestEntries>
+                            <Enable-Native-Access>
+                                ALL-UNNAMED
+                            </Enable-Native-Access>
+                            <Add-Exports>
+                                --add-exports=javafx.graphics/com.sun.prism
+                                --add-exports=javafx.graphics/com.sun.javafx.scene.layout
+                                --add-exports=javafx.graphics/com.sun.javafx.scene
+                                --add-exports=javafx.graphics/com.sun.javafx.sg.prism
+                                --add-exports=javafx.graphics/com.sun.scenario
+                                --add-exports=javafx.graphics/com.sun.javafx.tk
+                                --add-exports=javafx.graphics/com.sun.glass.ui
+                            </Add-Exports>
+                        </manifestEntries>
                     </archive>
                     <descriptorRefs>
                         <descriptorRef>jar-with-dependencies</descriptorRef>
                     </descriptorRefs>
                 </configuration>
-            </plugin>
-
-            <plugin>
-                <!-- Build an executable JAR -->
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-jar-plugin</artifactId>
-                <version>3.1.0</version>
-                <configuration>
-                    <archive>
-                        <manifest>
-                            <addClasspath>true</addClasspath>
-                            <classpathPrefix>lib/</classpathPrefix>
-                            <mainClass>oms.Main</mainClass>
-                        </manifest>
-                    </archive>
-                </configuration>
+                <executions>
+                    <execution>
+                        <id>make-assembly</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>single</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
